@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+
+VERSION=$1
+ZIP=$2
+TAP=santiagohervella/homebrew-tap
+CASK=Casks/paper-screen.rb
+
+GH_TOKEN=$(gh auth token --user santiagohervella)
+export GH_TOKEN
+
+SHA256=$(shasum -a 256 "$ZIP" | cut -d ' ' -f 1)
+UPDATED=$(gh api "repos/$TAP/contents/$CASK" --jq .content | base64 -d \
+	| sed -e "s/^  version \".*\"/  version \"$VERSION\"/" -e "s/^  sha256 \".*\"/  sha256 \"$SHA256\"/" \
+	| base64)
+
+gh api --method PUT "repos/$TAP/contents/$CASK" \
+	-f message="Update paper-screen to $VERSION" \
+	-f content="$UPDATED" \
+	-f sha="$(gh api "repos/$TAP/contents/$CASK" --jq .sha)" \
+	-f "committer[name]=santiagohervella" \
+	-f "committer[email]=57931354+santiagohervella@users.noreply.github.com" \
+	--silent
+echo "updated $TAP to paper-screen $VERSION"
