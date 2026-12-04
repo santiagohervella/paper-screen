@@ -141,6 +141,13 @@ extension Texture {
             light: TextureVariant(layers: [.tile("carbon-ledger-light", 500)], defaultIntensity: 0.32),
             dark: TextureVariant(layers: [.tile("carbon-ledger-dark", 500)], defaultIntensity: 0.25)
         ),
+        Texture(
+            id: "pool-caustics",
+            name: "Pool Caustics",
+            intensityRange: standardRange,
+            light: TextureVariant(background: rgb(0x7CC8D8), layers: [.cover("pool-caustics-light")], defaultIntensity: 0.2),
+            dark: TextureVariant(background: rgb(0x0B3A44), layers: [.cover("pool-caustics-dark")], defaultIntensity: 0.3)
+        ),
     ]
 
     static func named(_ id: String) -> Texture {

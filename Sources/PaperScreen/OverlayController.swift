@@ -2,11 +2,11 @@ import AppKit
 
 @MainActor
 final class OverlayController {
-    private let renderer = TextureRenderer()
     private var windows: [OverlayWindow] = []
 
     func show(_ variant: TextureVariant, opacity: Double) {
         if windows.isEmpty { rebuildWindows() }
+        let renderer = TextureRenderer()
         windows.forEach { window in
             window.display(renderer.render(variant, size: window.frame.size, scale: window.backingScaleFactor))
             window.setOpacity(opacity)
@@ -58,13 +58,13 @@ final class OverlayWindow: NSWindow {
         setFrame(frame, display: false)
     }
 
-    func display(_ image: CGImage?) {
+    func display(_ surface: IOSurface?) {
         let fade = CATransition()
         fade.type = .fade
         fade.duration = 0.25
         textureLayer.add(fade, forKey: "contents")
         textureLayer.contentsScale = backingScaleFactor
-        textureLayer.contents = image
+        textureLayer.contents = surface
     }
 
     func setOpacity(_ opacity: Double) {

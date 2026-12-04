@@ -40,6 +40,8 @@ LAYERS = {
     "monastic-felt-dark": (400, 400, svg("monastic-felt-dark.svg")),
     "carbon-ledger-light": (500, 500, svg("carbon-ledger-light.svg")),
     "carbon-ledger-dark": (500, 500, svg("carbon-ledger-dark.svg")),
+    "pool-caustics-light": (1920, 1080, svg("pool-caustics-light.svg")),
+    "pool-caustics-dark": (1920, 1080, svg("pool-caustics-dark.svg")),
 }
 
 PAGE = """<!doctype html>

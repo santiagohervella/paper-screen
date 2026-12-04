@@ -1,25 +1,38 @@
 import AppKit
+import IOSurface
 
 @MainActor
 final class TextureRenderer {
     private var images: [String: CGImage] = [:]
 
-    func render(_ variant: TextureVariant, size: CGSize, scale: CGFloat) -> CGImage? {
+    func render(_ variant: TextureVariant, size: CGSize, scale: CGFloat) -> IOSurface? {
         let width = Int((size.width * scale).rounded())
         let height = Int((size.height * scale).rounded())
         guard
             width > 0, height > 0,
             let space = CGColorSpace(name: CGColorSpace.sRGB),
-            let context = CGContext(
-                data: nil,
-                width: width,
-                height: height,
-                bitsPerComponent: 8,
-                bytesPerRow: 0,
-                space: space,
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            )
+            let surface = IOSurface(properties: [
+                .width: width,
+                .height: height,
+                .bytesPerElement: 4,
+                .pixelFormat: kCVPixelFormatType_32BGRA,
+            ])
         else { return nil }
+
+        surface.lock(options: [], seed: nil)
+        defer { surface.unlock(options: [], seed: nil) }
+        guard let context = CGContext(
+            data: surface.baseAddress,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: surface.bytesPerRow,
+            space: space,
+            bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        ) else { return nil }
+        if let colorSpace = space.copyPropertyList() {
+            IOSurfaceSetValue(surface as IOSurfaceRef, kIOSurfaceColorSpace, colorSpace)
+        }
 
         context.scaleBy(x: scale, y: scale)
         context.interpolationQuality = .high
@@ -31,17 +44,19 @@ final class TextureRenderer {
         }
 
         variant.layers.forEach { layer in
-            guard let image = image(named: layer.image, scale: scale) else { return }
             context.setBlendMode(layer.blend)
             switch layer.fit {
             case .tile(let tile):
+                guard let image = image(named: layer.image, scale: scale) else { return }
                 context.draw(image, in: CGRect(origin: .zero, size: tile), byTiling: true)
             case .cover:
+                guard let image = image(named: layer.image, scale: 2) else { return }
                 context.draw(image, in: coverRect(for: image, in: bounds))
             }
         }
 
-        return context.makeImage()
+        context.flush()
+        return surface
     }
 
     private func image(named name: String, scale: CGFloat) -> CGImage? {
