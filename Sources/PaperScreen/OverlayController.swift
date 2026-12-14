@@ -56,6 +56,16 @@ final class OverlayWindow: NSWindow {
         view.layer?.addSublayer(textureLayer)
         contentView = view
         setFrame(frame, display: false)
+        excludeFromScreenshotWindowPicker()
+    }
+
+    private func excludeFromScreenshotWindowPicker() {
+        _ = CGSSetWindowProperty(
+            CGSMainConnectionID(),
+            Int32(windowNumber),
+            "IgnoreForScreencaptureWindowSelection" as CFString,
+            kCFBooleanTrue
+        )
     }
 
     func display(_ surface: IOSurface?) {
@@ -74,3 +84,9 @@ final class OverlayWindow: NSWindow {
         CATransaction.commit()
     }
 }
+
+@_silgen_name("CGSMainConnectionID")
+private func CGSMainConnectionID() -> Int32
+
+@_silgen_name("CGSSetWindowProperty")
+private func CGSSetWindowProperty(_ connection: Int32, _ window: Int32, _ key: CFString, _ value: CFTypeRef) -> Int32
